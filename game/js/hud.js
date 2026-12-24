@@ -4,9 +4,9 @@ import { WORLD_W, WORLD_H, LANDMARKS, ROADS, RIVER, LAKE } from './world.js';
 import { objectiveFor } from './quests.js';
 
 function panel(g, x, y, w, h, alpha = 0.72) {
-  g.fillStyle = `rgba(18,32,28,${alpha})`;
+  g.fillStyle = `rgba(19,32,58,${alpha})`;
   g.beginPath(); g.roundRect(x, y, w, h, 14); g.fill();
-  g.strokeStyle = 'rgba(255,207,135,0.65)'; g.lineWidth = 2;
+  g.strokeStyle = 'rgba(255,190,90,0.9)'; g.lineWidth = 2.4;
   g.beginPath(); g.roundRect(x, y, w, h, 14); g.stroke();
 }
 
@@ -188,7 +188,7 @@ function wrapText(g, text, x, y, maxWidth, lineHeight) {
 }
 
 export function drawFullMap(g, W, H, state, terrain) {
-  g.fillStyle = 'rgba(10,22,20,0.82)';
+  g.fillStyle = 'rgba(13,24,48,0.86)';
   g.fillRect(0, 0, W, H);
   const mw = Math.min(W - 120, (H - 170) * (WORLD_W / WORLD_H));
   const mh = mw * (WORLD_H / WORLD_W);
@@ -205,7 +205,7 @@ export function drawFullMap(g, W, H, state, terrain) {
 }
 
 export function drawEndCard(g, W, H, state) {
-  g.fillStyle = 'rgba(10,22,20,0.55)';
+  g.fillStyle = 'rgba(13,24,48,0.55)';
   g.fillRect(0, 0, W, H);
   panel(g, W / 2 - 360, H / 2 - 190, 720, 380, 0.92);
   g.textAlign = 'center';

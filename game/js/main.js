@@ -512,6 +512,13 @@ function draw() {
   const view = { x: cam.x - W / cam.zoom / 2, y: cam.y - H / cam.zoom / 2, w: W / cam.zoom, h: H / cam.zoom };
   drawWorld(g, terrain, state, view);
   g.restore();
+  // golden-hour grade: warm light from the top, teal shade below
+  const grade = g.createLinearGradient(0, 0, 0, H);
+  grade.addColorStop(0, 'rgba(255,190,100,0.13)');
+  grade.addColorStop(0.55, 'rgba(255,190,100,0)');
+  grade.addColorStop(1, 'rgba(13,60,66,0.16)');
+  g.fillStyle = grade;
+  g.fillRect(0, 0, W, H);
   // dusk / night wash + lantern warmth
   if (state.darkness > 0.02) {
     g.fillStyle = `rgba(16,24,64,${state.darkness * 0.72})`;
@@ -548,18 +555,18 @@ function applyShot(name) {
   state.shotMode = true;
   document.getElementById('boot').style.display = 'none';
   if (name === 'cover') {
-    // Dusk leaving Emberwick: wind-cart on the east road, market village
-    // and its fork behind, route and minimap agreeing, side errands aboard.
-    q.stage = 'shards'; q.shards = 2;
-    state.shards[3].taken = true; state.shards[4].taken = true;
+    // Panorama at the river crossing: wind-cart on the bridge road,
+    // Veilwater Falls above, sailboat dock below, fork to the Beacon.
+    q.stage = 'shards'; q.shards = 3;
+    state.shards[0].taken = true; state.shards[4].taken = true; state.shards[1].taken = true;
     q.herbQuest = 'active'; q.herbs = 4; q.parcel = 'carrying'; q.parcelTime = 96;
-    state.coinsHeld = 17; state.level = 2;
+    state.coinsHeld = 24; state.level = 3;
     state.riding = 'cart';
-    state.cart.x = 1215; state.cart.y = 1642; state.cart.angle = 0.06;
-    state.player.x = 1215; state.player.y = 1642; state.player.dir = 1; state.player.angle = 0.06;
-    state.camera.x = 1045; state.camera.y = 1510; state.camera.zoom = 0.9;
-    state.dayT = 0.62;
-    q.discovered = new Set(['village', 'windmill', 'ruins', 'grove']);
+    state.cart.x = 2348; state.cart.y = 1338; state.cart.angle = -0.5;
+    state.player.x = 2348; state.player.y = 1338; state.player.dir = 1; state.player.angle = -0.5;
+    state.camera.x = 2406; state.camera.y = 1264; state.camera.zoom = 0.74;
+    state.dayT = 0.58;
+    q.discovered = new Set(['village', 'windmill', 'grove', 'observatory', 'falls', 'dock']);
   } else if (name === 'map') {
     q.stage = 'shards'; q.shards = 3;
     state.shards[0].taken = true; state.shards[4].taken = true; state.shards[1].taken = true;
@@ -575,7 +582,7 @@ function applyShot(name) {
     state.riding = 'boat';
     state.player.x = 2408; state.player.y = 1175; state.player.angle = -1.35; state.player.dir = 1;
     state.boat.x = 2408; state.boat.y = 1175; state.boat.angle = -1.35;
-    state.camera.x = 2420; state.camera.y = 1120; state.camera.zoom = 0.98;
+    state.camera.x = 2426; state.camera.y = 1052; state.camera.zoom = 1.04;
     state.dayT = 0.46;
     q.discovered = new Set(['village', 'windmill', 'grove', 'observatory', 'falls', 'dock']);
   } else if (name === 'beacon') {
@@ -583,8 +590,8 @@ function applyShot(name) {
     state.shards.forEach((s) => { s.taken = true; });
     state.coinsHeld = 64; state.level = 4;
     state.player.x = 3062; state.player.y = 618; state.player.dir = 1; state.player.walk = 1.4;
-    state.camera.x = 3085; state.camera.y = 575; state.camera.zoom = 0.86;
-    state.dayT = 0.84;
+    state.camera.x = 3028; state.camera.y = 592; state.camera.zoom = 0.9;
+    state.dayT = 0.78;
     q.discovered = new Set(LANDMARKS.map((l) => l.id));
   }
   state.objectivePoint = currentObjectivePoint();
