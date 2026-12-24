@@ -92,12 +92,12 @@ export function drawHud(g, W, H, state, terrain) {
   const q = state.quest;
   const obj = objectiveFor(q);
   // quest panel (top-left)
-  panel(g, 16, 16, 400, q.stage === 'lit' ? 92 : 112);
+  panel(g, 16, 16, 352, q.stage === 'lit' ? 92 : 112);
   g.textAlign = 'left';
   g.fillStyle = '#ffcf87'; g.font = 'bold 17px Georgia, serif';
   g.fillText('◆ Lantern Vale — main task', 32, 42);
   g.fillStyle = '#fff7e0'; g.font = '16px Georgia, serif';
-  wrapText(g, obj.text, 32, 66, 368, 20);
+  wrapText(g, obj.text, 32, 66, 320, 20);
   g.font = '15px Georgia, serif'; g.fillStyle = '#ffe9b8';
   let side = `◆ shards ${q.shards}/5   ● ${state.coinsHeld}   Lv ${state.level}`;
   if (q.herbQuest === 'active') side += `   ❀ ${q.herbs}/6`;
@@ -109,14 +109,14 @@ export function drawHud(g, W, H, state, terrain) {
   // clock + place (top-centre)
   const place = state.placeName || 'Lantern Vale';
   g.textAlign = 'center';
-  panel(g, W / 2 - 170, 14, 340, 46, 0.55);
+  panel(g, W / 2 - 150, 14, 300, 42, 0.5);
   g.fillStyle = '#fff7e0'; g.font = 'bold 19px Georgia, serif';
   const clock = state.clockLabel;
-  g.fillText(`${place}   ·   ${clock}`, W / 2, 43);
+  g.fillText(`${place}   ·   ${clock}`, W / 2, 41);
   // minimap (top-right)
-  drawMapCanvas(g, terrain, W - 296, 16, 280, 202, state, false);
+  drawMapCanvas(g, terrain, W - 264, 16, 248, 179, state, false);
   g.fillStyle = 'rgba(255,247,224,0.9)'; g.font = '13px Georgia, serif'; g.textAlign = 'right';
-  g.fillText('M — full map & route', W - 22, 236);
+  g.fillText('M — full map & route', W - 22, 213);
   // context prompt
   if (state.prompt) {
     g.textAlign = 'center';
@@ -129,11 +129,11 @@ export function drawHud(g, W, H, state, terrain) {
   // toast
   if (q.toast && state.time < q.toastUntil) {
     g.textAlign = 'center';
-    g.font = 'bold 24px Georgia, serif';
+    g.font = 'bold 21px Georgia, serif';
     const tw = g.measureText(q.toast).width + 48;
-    panel(g, W / 2 - tw / 2, 84, tw, 48, 0.85);
+    panel(g, W / 2 - tw / 2, H - 178, tw, 44, 0.85);
     g.fillStyle = '#ffdf9e';
-    g.fillText(q.toast, W / 2, 116);
+    g.fillText(q.toast, W / 2, H - 150);
   }
   // dialogue box
   if (q.dialogue) {

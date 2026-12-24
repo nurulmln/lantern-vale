@@ -449,7 +449,7 @@ function update(dt) {
   state.placeName = nd < 430 ? nearestPlace.name : 'Lantern Vale wilds';
 
   // prompt line
-  if (q.dialogue) state.prompt = '';
+  if (shot || q.dialogue) state.prompt = '';
   else if (state.nearNpc) state.prompt = `E — talk to ${state.nearNpc.name}`;
   else if (q.stage === 'beacon' && Math.hypot(p.x - LANDMARKS[5].x, p.y - LANDMARKS[5].y) < 120) state.prompt = 'E — set the five shards and light the Beacon!';
   else if (state.riding) state.prompt = `F — hop off the ${state.riding}`;
@@ -532,14 +532,15 @@ function applyShot(name) {
   state.started = true;
   document.getElementById('boot').style.display = 'none';
   if (name === 'cover') {
+    // Dusk on the windmill road: lantern-bearer large in frame, the
+    // landmark and its shard ahead, dotted route and minimap agreeing.
     q.stage = 'shards'; q.shards = 2;
-    state.shards[0].taken = true; state.shards[3].taken = true;
+    state.shards[3].taken = true; state.shards[4].taken = true;
     state.coinsHeld = 17; state.level = 2;
-    state.player.x = 872; state.player.y = 1578; state.player.dir = 1; state.player.angle = -0.9;
-    state.camera.x = 925; state.camera.y = 1545; state.camera.zoom = 0.84;
-    state.dayT = 0.38;
-    q.discovered = new Set(['village', 'windmill', 'ruins']);
-    toast('◆ Lantern shard 2/5 — next: Firefly Grove, follow the route', 999);
+    state.player.x = 662; state.player.y = 905; state.player.dir = -1; state.player.angle = -2.2; state.player.walk = 2.2;
+    state.camera.x = 600; state.camera.y = 765; state.camera.zoom = 0.96;
+    state.dayT = 0.66;
+    q.discovered = new Set(['village', 'windmill', 'ruins', 'grove']);
   } else if (name === 'map') {
     q.stage = 'shards'; q.shards = 3;
     state.shards[0].taken = true; state.shards[4].taken = true; state.shards[1].taken = true;
@@ -548,24 +549,24 @@ function applyShot(name) {
     state.mapOpen = true;
     q.discovered = new Set(LANDMARKS.map((l) => l.id));
   } else if (name === 'cart') {
+    // Sailboat crossing: river, bridge, dock road and falls in one frame.
     q.stage = 'shards'; q.shards = 3;
     state.shards[0].taken = true; state.shards[4].taken = true; state.shards[1].taken = true;
-    state.riding = 'cart';
-    state.player.x = 2372; state.player.y = 1312; state.player.angle = -0.12; state.player.dir = 1;
-    state.cart.x = 2372; state.cart.y = 1312; state.cart.angle = -0.12;
-    state.camera.x = 2400; state.camera.y = 1240; state.camera.zoom = 0.9;
-    state.dayT = 0.5;
-    q.discovered = new Set(['village', 'windmill', 'grove', 'observatory', 'falls']);
-    toast('✦ Wind-cart over Veilwater bridge — route to the falls shard', 999);
+    state.coinsHeld = 31; state.level = 3;
+    state.riding = 'boat';
+    state.player.x = 2408; state.player.y = 1175; state.player.angle = -1.35; state.player.dir = 1;
+    state.boat.x = 2408; state.boat.y = 1175; state.boat.angle = -1.35;
+    state.camera.x = 2420; state.camera.y = 1120; state.camera.zoom = 0.98;
+    state.dayT = 0.46;
+    q.discovered = new Set(['village', 'windmill', 'grove', 'observatory', 'falls', 'dock']);
   } else if (name === 'beacon') {
     q.stage = 'lit'; q.shards = 5;
     state.shards.forEach((s) => { s.taken = true; });
     state.coinsHeld = 64; state.level = 4;
-    state.player.x = 3075; state.player.y = 545; state.player.dir = 1;
-    state.camera.x = 3085; state.camera.y = 455; state.camera.zoom = 0.88;
+    state.player.x = 3062; state.player.y = 618; state.player.dir = 1; state.player.walk = 1.4;
+    state.camera.x = 3105; state.camera.y = 520; state.camera.zoom = 1.0;
     state.dayT = 0.84;
     q.discovered = new Set(LANDMARKS.map((l) => l.id));
-    toast('◆ The Great Beacon burns again!', 999);
   }
   state.objectivePoint = currentObjectivePoint();
   if (state.objectivePoint && q.stage !== 'lit') state.route = findRoute(state.player.x, state.player.y, state.objectivePoint.x, state.objectivePoint.y);

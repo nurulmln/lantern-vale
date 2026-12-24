@@ -563,7 +563,7 @@ export function drawWorld(g, terrain, state, view) {
     y: p.y,
     draw: () => {
       if (p.invuln > 0 && Math.floor(time * 14) % 2) g.globalAlpha = 0.45;
-      drawPerson(g, p.x, p.y, '#b3541e', '#f2c14e', p.dir, p.walk, 1.12, true);
+      drawPerson(g, p.x, p.y, '#b3541e', '#f2c14e', p.dir, p.walk, 1.32, true);
       g.globalAlpha = 1;
       if (p.swing > 0) {
         g.strokeStyle = 'rgba(255,240,200,0.9)'; g.lineWidth = 5; g.lineCap = 'round';
