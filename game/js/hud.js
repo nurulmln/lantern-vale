@@ -2,6 +2,7 @@
 
 import { WORLD_W, WORLD_H, LANDMARKS, ROADS, RIVER, LAKE } from './world.js';
 import { objectiveFor } from './quests.js';
+import { windName, nextWindName, windLabel } from './wind.js';
 
 function panel(g, x, y, w, h, alpha = 0.72) {
   g.fillStyle = `rgba(19,32,58,${alpha})`;
@@ -67,6 +68,23 @@ export function drawMapCanvas(g, terrain, x, y, w, h, state, full) {
       g.fillText(found ? l.name : '???', px, py + 29);
     }
   }
+  // living-wind arrows across the map: the route choice, drawn
+  if (state.wind) {
+    const dx = Math.cos(state.wind.angle), dy = Math.sin(state.wind.angle);
+    g.strokeStyle = 'rgba(255,233,168,0.85)'; g.fillStyle = 'rgba(255,233,168,0.9)';
+    g.lineWidth = full ? 3.4 : 2.2; g.lineCap = 'round';
+    const cols = full ? 6 : 3, rows = full ? 4 : 2;
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+      const ax = x + (i + 0.5) * w / cols, ay = y + (j + 0.5) * h / rows;
+      const len = (full ? 30 : 17) * state.wind.strength;
+      g.beginPath(); g.moveTo(ax - dx * len, ay - dy * len); g.lineTo(ax + dx * len, ay + dy * len); g.stroke();
+      g.beginPath();
+      g.moveTo(ax + dx * (len + 9), ay + dy * (len + 9));
+      g.lineTo(ax + dx * len - dy * 6, ay + dy * len + dx * 6);
+      g.lineTo(ax + dx * len + dy * 6, ay + dy * len - dx * 6);
+      g.closePath(); g.fill();
+    }
+  }
   // objective marker
   const obj = state.objectivePoint;
   if (obj) {
@@ -129,6 +147,35 @@ export function drawHud(g, W, H, state, terrain) {
   drawMapCanvas(g, terrain, W - 264, 16, 248, 179, state, false);
   g.fillStyle = '#fff7e0'; g.font = 'bold 14px Georgia, serif'; g.textAlign = 'right';
   g.fillText('M — full map & route', W - 22, 213);
+  // living-wind compass (bottom-right): heading, forecast, your multiplier
+  if (state.wind) {
+    const wind = state.wind;
+    const { mult, kind } = windLabel(wind, state.player.angle);
+    const wx = W - 286, wy = H - 128;
+    panel(g, wx, wy, 270, 96, 0.82);
+    const cx = wx + 46, cy = wy + 48;
+    g.strokeStyle = 'rgba(255,207,135,0.8)'; g.lineWidth = 2.4;
+    g.beginPath(); g.arc(cx, cy, 34, 0, 7); g.stroke();
+    g.fillStyle = '#fff7e0'; g.font = 'bold 12px Georgia, serif'; g.textAlign = 'center';
+    g.fillText('N', cx, cy - 24);
+    const dx = Math.cos(wind.angle), dy = Math.sin(wind.angle);
+    g.strokeStyle = '#ffdf9e'; g.lineWidth = 5; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(cx - dx * 20, cy - dy * 20); g.lineTo(cx + dx * 20, cy + dy * 20); g.stroke();
+    g.fillStyle = '#ffdf9e';
+    g.beginPath();
+    g.moveTo(cx + dx * 31, cy + dy * 31);
+    g.lineTo(cx + dx * 17 - dy * 8, cy + dy * 17 + dx * 8);
+    g.lineTo(cx + dx * 17 + dy * 8, cy + dy * 17 - dx * 8);
+    g.closePath(); g.fill();
+    g.textAlign = 'left';
+    g.fillStyle = '#ffcf87'; g.font = 'bold 17px Georgia, serif';
+    g.fillText(`≋ Living wind ${windName(wind.angle)}`, wx + 94, wy + 32);
+    g.fillStyle = mult >= 1.12 ? '#b8ffd0' : mult <= 0.9 ? '#ffb3a0' : '#fff7e0';
+    g.font = 'bold 16px Georgia, serif';
+    g.fillText(`${kind} — speed ×${mult.toFixed(1)}`, wx + 94, wy + 56);
+    g.fillStyle = '#ffe9b8'; g.font = '600 14px Georgia, serif';
+    g.fillText(`turns ${nextWindName(wind)} in ${Math.max(0, Math.ceil(wind.shiftIn))}s · reroute!`, wx + 94, wy + 78);
+  }
   // context prompt
   if (state.prompt) {
     g.textAlign = 'center';
@@ -169,7 +216,7 @@ export function drawHud(g, W, H, state, terrain) {
   if (state.shotMode) return;
   g.textAlign = 'right'; g.fillStyle = '#fff7e0'; g.font = 'bold 14px ui-monospace, monospace';
   g.shadowColor = 'rgba(10,22,20,0.9)'; g.shadowBlur = 5;
-  g.fillText('WASD move · E talk/gather · F ride · click swing · M map · wheel zoom · P pause · R restart', W - 16, H - 14);
+  g.fillText('WASD move · E talk · F ride · click swing · M map · ride the living wind ≋ · P pause · R restart', W - 16, H - 14);
   g.shadowBlur = 0;
 }
 
@@ -199,7 +246,7 @@ export function drawFullMap(g, W, H, state, terrain) {
   drawMapCanvas(g, terrain, mx, my, mw, mh, state, true);
   g.fillStyle = '#fff7e0'; g.font = '17px Georgia, serif';
   const obj = objectiveFor(state.quest);
-  g.fillText(`Route: ${obj.text}    ·    ◆ shard    ✓ shard done    ! objective    ▲ you    pale = undiscovered`, W / 2, my + mh + 36);
+  g.fillText(`Route: ${obj.text}    ·    ≋ living wind ${state.wind ? windName(state.wind.angle) : ''} — tailwind ×2, headwind ×0.5    ·    ◆ shard    ✓ done    ▲ you`, W / 2, my + mh + 36);
   g.fillStyle = '#ffcf87'; g.font = '15px Georgia, serif';
   g.fillText('M / Esc — back to the vale', W / 2, my + mh + 62);
 }

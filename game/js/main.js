@@ -10,6 +10,7 @@ import { drawHud, drawFullMap, drawEndCard } from './hud.js';
 import { installInput, moveAxis, consumePresses, keys, mouse } from './input.js';
 import { createQuestState, DIALOGUE, objectiveFor } from './quests.js';
 import { initAudio, sfx, updateTheme, toggleMute } from './audio.js';
+import { createWind, updateWind, windMultiplier, windName, nextWindName } from './wind.js';
 
 const canvas = document.getElementById('game');
 const g = canvas.getContext('2d');
@@ -59,6 +60,7 @@ function freshState() {
     clockLabel: 'Morning',
     darkness: 0,
     routeTimer: 0,
+    wind: createWind(),
   };
 }
 
@@ -287,6 +289,9 @@ function update(dt) {
   state.time += dt;
   if (state.started && !shot) state.dayT = Math.min(0.92, state.dayT + dt / 1500);
   state.darkness = Math.max(0, Math.min(0.62, (state.dayT - 0.52) * 1.5));
+  if (!shot && updateWind(state.wind, dt, state.time) && state.started) {
+    toast(`≋ The living wind turns ${windName(state.wind.angle)} — next ${nextWindName(state.wind)}. Ride it or reroute!`, 4);
+  }
   state.clockLabel = state.dayT < 0.42 ? '☀ Morning' : state.dayT < 0.6 ? '☀ Afternoon' : state.dayT < 0.78 ? '☀ Dusk' : '☾ Night';
 
   const { pressed, clicked, wheel } = consumePresses();
@@ -306,9 +311,11 @@ function update(dt) {
   const axis = moveAxis();
   const sprinting = (keys.has('shift')) && p.stamina > 1 && !state.riding;
   let speed = 215;
-  if (state.riding === 'cart') speed = roadDistance(p.x, p.y) < 46 ? 430 : 255;
-  else if (state.riding === 'boat') speed = 350;
-  else if (sprinting) speed = 330;
+  const heading = axis.active ? Math.atan2(axis.y, axis.x) : p.angle;
+  const windMult = windMultiplier(state.wind, heading);
+  if (state.riding === 'cart') speed = (roadDistance(p.x, p.y) < 46 ? 430 : 255) * windMult;
+  else if (state.riding === 'boat') speed = 350 * windMult;
+  else if (sprinting) speed = 330 * (0.92 + windMult * 0.08);
   if (sprinting && axis.active) p.stamina = Math.max(0, p.stamina - dt * 26);
   else p.stamina = Math.min(100, p.stamina + dt * 17);
 
@@ -331,6 +338,17 @@ function update(dt) {
     }
   } else {
     p.walk += (0 - p.walk % (Math.PI * 2)) * Math.min(1, dt * 8);
+  }
+  if (!state.riding && !q.dialogue) {
+    // the wind itself nudges you: lean into a headwind, surf a tailwind
+    const push = 20 * state.wind.strength * dt;
+    const wx = p.x + Math.cos(state.wind.angle) * push;
+    const wy = p.y + Math.sin(state.wind.angle) * push;
+    if (!blockedAt(wx, p.y, false)) p.x = wx;
+    if (!blockedAt(p.x, wy, false)) p.y = wy;
+  }
+  if (state.riding && windMult > 1.4 && Math.random() < 0.6) {
+    state.particles.push({ x: p.x - Math.cos(heading) * 40, y: p.y - Math.sin(heading) * 30, vx: -Math.cos(heading) * 190, vy: -Math.sin(heading) * 120, life: 0.4, maxLife: 0.4, size: 3, color: 'rgba(255,255,255,0.85)' });
   }
   if (state.riding === 'cart') { state.cart.x = p.x; state.cart.y = p.y; state.cart.angle = p.angle; }
   if (state.riding === 'boat') { state.boat.x = p.x; state.boat.y = p.y; state.boat.angle = p.angle; }
@@ -564,8 +582,10 @@ function applyShot(name) {
     state.riding = 'cart';
     state.cart.x = 2348; state.cart.y = 1338; state.cart.angle = -0.5;
     state.player.x = 2348; state.player.y = 1338; state.player.dir = 1; state.player.angle = -0.5;
-    state.camera.x = 2406; state.camera.y = 1264; state.camera.zoom = 0.74;
+    state.camera.x = 2388; state.camera.y = 1296; state.camera.zoom = 0.9;
     state.dayT = 0.58;
+    state.wind.angle = -0.62; state.wind.strength = 1; state.wind.turn = 7; state.wind.shiftIn = 19;
+    toast('≋ Tailwind NE — the living wind doubles your cart!', 999);
     q.discovered = new Set(['village', 'windmill', 'grove', 'observatory', 'falls', 'dock']);
   } else if (name === 'map') {
     q.stage = 'shards'; q.shards = 3;
@@ -573,6 +593,7 @@ function applyShot(name) {
     state.player.x = 1420; state.player.y = 760;
     state.camera.x = 1420; state.camera.y = 760;
     state.mapOpen = true;
+    state.wind.angle = -0.62; state.wind.strength = 1; state.wind.turn = 7; state.wind.shiftIn = 19;
     q.discovered = new Set(LANDMARKS.map((l) => l.id));
   } else if (name === 'boat') {
     // Sailboat crossing: river, bridge, dock road and falls in one frame.
@@ -584,6 +605,8 @@ function applyShot(name) {
     state.boat.x = 2408; state.boat.y = 1175; state.boat.angle = -1.35;
     state.camera.x = 2426; state.camera.y = 1052; state.camera.zoom = 1.04;
     state.dayT = 0.46;
+    state.wind.angle = 1.5; state.wind.strength = 1; state.wind.turn = 2; state.wind.shiftIn = 9;
+    toast('≋ Headwind S — sail slow, or dock and take the coast road?', 999);
     q.discovered = new Set(['village', 'windmill', 'grove', 'observatory', 'falls', 'dock']);
   } else if (name === 'beacon') {
     q.stage = 'lit'; q.shards = 5;
@@ -592,6 +615,7 @@ function applyShot(name) {
     state.player.x = 3062; state.player.y = 618; state.player.dir = 1; state.player.walk = 1.4;
     state.camera.x = 3028; state.camera.y = 592; state.camera.zoom = 0.9;
     state.dayT = 0.78;
+    state.wind.angle = -0.2; state.wind.strength = 0.9; state.wind.turn = 0; state.wind.shiftIn = 24;
     q.discovered = new Set(LANDMARKS.map((l) => l.id));
   }
   state.objectivePoint = currentObjectivePoint();

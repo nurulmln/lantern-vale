@@ -430,7 +430,7 @@ function drawBeacon(g, time, lit, darkness) {
       g.beginPath(); g.moveTo(0, -10); g.lineTo(760, -110); g.lineTo(760, 110); g.lineTo(0, 10); g.closePath(); g.fill();
       g.restore();
     }
-    if (lit) for (let i = 0; i < 26; i++) {
+    if (lit) for (let i = 0; i < 17; i++) {
       const a = i * 2.399 + time * 0.4, r = 60 + (i * 53) % 300;
       g.fillStyle = `rgba(255,233,168,${0.35 + 0.5 * Math.abs(Math.sin(time * 2.4 + i))})`;
       g.beginPath(); g.arc(x + Math.cos(a) * r, y - 200 + Math.sin(a) * r * 0.55, 3.2, 0, 7); g.fill();
@@ -702,6 +702,43 @@ export function drawShard(g, shard, time) {
   }
 }
 
+
+// The living wind made visible: long ribbons streaming over the ground in
+// the wind's heading, so a player reads the route choice at a glance.
+export function drawWindRibbons(g, state, view) {
+  const wind = state.wind;
+  if (!wind) return;
+  const dx = Math.cos(wind.angle), dy = Math.sin(wind.angle);
+  const px = -dy, py = dx;
+  g.save();
+  g.lineCap = 'round';
+  for (let i = 0; i < 17; i++) {
+    const seed = i * 977.13;
+    const lane = ((seed % 1400) - 700);
+    const travel = ((state.time * (240 + wind.strength * 320) + seed * 7) % 2200) - 1100;
+    const cx = view.x + view.w / 2 + dx * travel + px * lane;
+    const cy = view.y + view.h / 2 + dy * travel + py * lane * 0.72 - 26;
+    const len = 90 + wind.strength * 150 + (i % 5) * 26;
+    const wob = Math.sin(state.time * 2.2 + i * 1.9) * 16;
+    const alpha = 0.2 + wind.strength * 0.34;
+    g.strokeStyle = i % 4 === 0 ? `rgba(255,214,140,${alpha + 0.14})` : `rgba(240,252,255,${alpha})`;
+    g.lineWidth = i % 4 === 0 ? 5.5 : 3.6;
+    g.beginPath();
+    g.moveTo(cx - dx * len / 2, cy - dy * len / 2);
+    g.quadraticCurveTo(cx + px * wob, cy + py * wob, cx + dx * len / 2, cy + dy * len / 2);
+    g.stroke();
+    // arrowhead so the heading is unmistakable even shrunk
+    const hx = cx + dx * len / 2, hy = cy + dy * len / 2;
+    g.fillStyle = `rgba(255,233,168,${alpha + 0.22})`;
+    g.beginPath();
+    g.moveTo(hx + dx * 16, hy + dy * 16);
+    g.lineTo(hx + px * 9, hy + py * 9);
+    g.lineTo(hx - px * 9, hy - py * 9);
+    g.closePath(); g.fill();
+  }
+  g.restore();
+}
+
 export function drawWorld(g, terrain, state, view) {
   const { time, darkness } = state;
   g.drawImage(terrain, 0, 0, WORLD_W, WORLD_H);
@@ -861,6 +898,7 @@ export function drawWorld(g, terrain, state, view) {
   });
   sprites.sort((a, b) => a.y - b.y);
   for (const s of sprites) s.draw();
+  drawWindRibbons(g, state, view);
   // route dotted line to objective (in-world breadcrumb trail)
   if (state.route && state.route.length > 1) {
     g.fillStyle = '#e23b6e';
@@ -890,7 +928,7 @@ export function drawWorld(g, terrain, state, view) {
   g.globalAlpha = 1;
   // festival paper lanterns drifting over the vale, always
   for (let i = 0; i < 15; i++) {
-    const lx = ((i * 613 + time * 14) % (WORLD_W + 200)) - 100;
+    const lx = ((i * 613 + time * 14 + (state.wind ? Math.cos(state.wind.angle) * time * 46 : 0)) % (WORLD_W + 200)) - 100;
     const ly = 180 + ((i * 389) % (WORLD_H - 360)) + Math.sin(time * 0.6 + i * 1.7) * 18;
     if (!inView(lx, ly, 30)) continue;
     const glow = g.createRadialGradient(lx, ly, 1, lx, ly, 34);
