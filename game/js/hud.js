@@ -37,7 +37,13 @@ export function drawMapCanvas(g, terrain, x, y, w, h, state, full) {
   }
   // shards
   for (const s of state.shards) {
-    if (s.taken) continue;
+    if (s.taken) {
+      const px = x + s.x * sx + (full ? 20 : 12), py = y + s.y * sy - (full ? 20 : 12);
+      g.fillStyle = '#7ab648'; g.beginPath(); g.arc(px, py, full ? 11 : 7, 0, 7); g.fill();
+      g.fillStyle = '#fff7e0'; g.font = `bold ${full ? 14 : 10}px Georgia, serif`; g.textAlign = 'center';
+      g.fillText('✓', px, py + (full ? 5 : 3.5));
+      continue;
+    }
     const px = x + s.x * sx, py = y + s.y * sy;
     g.fillStyle = '#ffcf6e';
     g.beginPath(); g.moveTo(px, py - 8); g.lineTo(px + 6, py); g.lineTo(px, py + 8); g.lineTo(px - 6, py); g.closePath(); g.fill();
@@ -91,21 +97,27 @@ export function drawMapCanvas(g, terrain, x, y, w, h, state, full) {
 export function drawHud(g, W, H, state, terrain) {
   const q = state.quest;
   const obj = objectiveFor(q);
-  // quest panel (top-left)
-  panel(g, 16, 16, 352, q.stage === 'lit' ? 92 : 112);
+  // quest panel (top-left), sized to its wrapped text so rows never stack
+  const sideQuests = [];
+  if (q.herbQuest === 'active') sideQuests.push(`❀ herbs ${q.herbs}/6`);
+  if (q.parcel === 'carrying') sideQuests.push(`▣ parcel ${Math.max(0, Math.ceil(q.parcelTime))}s`);
+  g.font = '600 17px Georgia, serif';
+  const objLines = Math.max(1, Math.ceil(g.measureText(obj.text).width / 322));
+  panel(g, 16, 16, 368, 74 + objLines * 22 + (sideQuests.length ? 24 : 0));
   g.textAlign = 'left';
-  g.fillStyle = '#ffcf87'; g.font = 'bold 17px Georgia, serif';
-  g.fillText('◆ Lantern Vale — main task', 32, 42);
-  g.fillStyle = '#fff7e0'; g.font = '16px Georgia, serif';
-  wrapText(g, obj.text, 32, 66, 320, 20);
-  g.font = '15px Georgia, serif'; g.fillStyle = '#ffe9b8';
-  let side = `◆ shards ${q.shards}/5   ● ${state.coinsHeld}   Lv ${state.level}`;
-  if (q.herbQuest === 'active') side += `   ❀ ${q.herbs}/6`;
-  if (q.parcel === 'carrying') side += `   ▣ parcel ${Math.max(0, Math.ceil(q.parcelTime))}s`;
-  g.fillText(side, 32, q.stage === 'lit' ? 96 : 116);
-  // vitals (bottom-left)
-  bar(g, 16, H - 58, 230, state.player.hp / state.player.maxHp, '#e2543e', `♥ ${Math.ceil(state.player.hp)}/${state.player.maxHp}`);
-  bar(g, 16, H - 36, 230, state.player.stamina / 100, '#7ab648', state.riding ? `riding the ${state.riding} — F to hop off` : 'stamina (Shift sprint)');
+  g.fillStyle = '#ffcf87'; g.font = 'bold 18px Georgia, serif';
+  g.fillText('◆ Lantern Vale — main task', 32, 43);
+  g.fillStyle = '#fff7e0'; g.font = '600 17px Georgia, serif';
+  const objBottom = wrapText(g, obj.text, 32, 68, 322, 22);
+  g.font = 'bold 16px Georgia, serif'; g.fillStyle = '#ffe9b8';
+  g.fillText(`◆ shards ${q.shards}/5    ● ${state.coinsHeld} coins    Lv ${state.level}`, 32, objBottom + 26);
+  if (sideQuests.length) {
+    g.font = '600 15px Georgia, serif'; g.fillStyle = '#b8ffd0';
+    g.fillText(`side: ${sideQuests.join('  ·  ')}`, 32, objBottom + 50);
+  }
+  // vitals (bottom-left), hidden in posed screenshot scenes
+  if (!state.shotMode) bar(g, 16, H - 58, 230, state.player.hp / state.player.maxHp, '#e2543e', `♥ ${Math.ceil(state.player.hp)}/${state.player.maxHp}`);
+  if (!state.shotMode) bar(g, 16, H - 36, 230, state.player.stamina / 100, '#7ab648', state.riding ? `riding the ${state.riding} — F to hop off` : 'stamina (Shift sprint)');
   // clock + place (top-centre)
   const place = state.placeName || 'Lantern Vale';
   g.textAlign = 'center';
@@ -115,7 +127,7 @@ export function drawHud(g, W, H, state, terrain) {
   g.fillText(`${place}   ·   ${clock}`, W / 2, 41);
   // minimap (top-right)
   drawMapCanvas(g, terrain, W - 264, 16, 248, 179, state, false);
-  g.fillStyle = 'rgba(255,247,224,0.9)'; g.font = '13px Georgia, serif'; g.textAlign = 'right';
+  g.fillStyle = '#fff7e0'; g.font = 'bold 14px Georgia, serif'; g.textAlign = 'right';
   g.fillText('M — full map & route', W - 22, 213);
   // context prompt
   if (state.prompt) {
@@ -140,12 +152,25 @@ export function drawHud(g, W, H, state, terrain) {
     panel(g, W / 2 - 430, H - 196, 860, 128, 0.9);
     g.textAlign = 'left'; g.fillStyle = '#fff7e0'; g.font = '19px Georgia, serif';
     wrapText(g, q.dialogue.lines[q.dialogue.index], W / 2 - 398, H - 152, 796, 26);
-    g.fillStyle = '#ffcf87'; g.font = '15px Georgia, serif'; g.textAlign = 'right';
-    g.fillText(q.dialogue.index + 1 < q.dialogue.lines.length ? 'E / click ▸' : 'E / click — close', W / 2 + 398, H - 84);
+    if (q.dialogue.offer) {
+      g.textAlign = 'left'; g.font = 'bold 17px Georgia, serif';
+      g.fillStyle = '#7ab648'; g.beginPath(); g.roundRect(W / 2 - 398, H - 104, 330, 34, 10); g.fill();
+      g.fillStyle = '#10221a'; g.fillText(`1  Accept: ${q.dialogue.offer.label}`, W / 2 - 382, H - 81);
+      g.fillStyle = 'rgba(255,247,224,0.16)'; g.beginPath(); g.roundRect(W / 2 - 52, H - 104, 190, 34, 10); g.fill();
+      g.fillStyle = '#fff7e0'; g.fillText('2  Decline', W / 2 - 36, H - 81);
+      g.fillStyle = '#ffdf9e'; g.font = 'bold 16px Georgia, serif';
+      g.fillText(q.dialogue.offer.reward, W / 2 + 158, H - 81);
+    } else {
+      g.fillStyle = '#ffcf87'; g.font = '15px Georgia, serif'; g.textAlign = 'right';
+      g.fillText(q.dialogue.index + 1 < q.dialogue.lines.length ? 'E / click ▸' : 'E / click — close', W / 2 + 398, H - 84);
+    }
   }
   // controls footer
-  g.textAlign = 'right'; g.fillStyle = 'rgba(255,247,224,0.75)'; g.font = '13px ui-monospace, monospace';
+  if (state.shotMode) return;
+  g.textAlign = 'right'; g.fillStyle = '#fff7e0'; g.font = 'bold 14px ui-monospace, monospace';
+  g.shadowColor = 'rgba(10,22,20,0.9)'; g.shadowBlur = 5;
   g.fillText('WASD move · E talk/gather · F ride · click swing · M map · wheel zoom · P pause · R restart', W - 16, H - 14);
+  g.shadowBlur = 0;
 }
 
 function wrapText(g, text, x, y, maxWidth, lineHeight) {
@@ -174,7 +199,7 @@ export function drawFullMap(g, W, H, state, terrain) {
   drawMapCanvas(g, terrain, mx, my, mw, mh, state, true);
   g.fillStyle = '#fff7e0'; g.font = '17px Georgia, serif';
   const obj = objectiveFor(state.quest);
-  g.fillText(`Route: ${obj.text}    ·    ◆ = shard    ! = objective    ▲ = you`, W / 2, my + mh + 36);
+  g.fillText(`Route: ${obj.text}    ·    ◆ shard    ✓ shard done    ! objective    ▲ you    pale = undiscovered`, W / 2, my + mh + 36);
   g.fillStyle = '#ffcf87'; g.font = '15px Georgia, serif';
   g.fillText('M / Esc — back to the vale', W / 2, my + mh + 62);
 }

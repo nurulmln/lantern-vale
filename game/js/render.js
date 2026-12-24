@@ -244,23 +244,29 @@ function drawBeacon(g, time, lit, darkness) {
   // lamp room
   g.fillStyle = '#22344d'; g.fillRect(x - 24, y - 238, 48, 30);
   const glowPower = lit ? 1 : 0.25;
-  const glow = g.createRadialGradient(x, y - 223, 4, x, y - 223, lit ? 230 : 70);
+  const glow = g.createRadialGradient(x, y - 223, 4, x, y - 223, lit ? 340 : 70);
   glow.addColorStop(0, `rgba(255,220,140,${0.9 * glowPower})`);
   glow.addColorStop(1, 'rgba(255,220,140,0)');
-  g.fillStyle = glow; g.beginPath(); g.arc(x, y - 223, lit ? 230 : 70, 0, 7); g.fill();
+  g.fillStyle = glow; g.beginPath(); g.arc(x, y - 223, lit ? 340 : 70, 0, 7); g.fill();
   g.fillStyle = lit ? '#ffe9a8' : '#9a8a6a';
   g.beginPath(); g.arc(x, y - 223, 13, 0, 7); g.fill();
   g.fillStyle = '#c94f38';
   g.beginPath(); g.moveTo(x - 30, y - 238); g.lineTo(x, y - 272); g.lineTo(x + 30, y - 238); g.closePath(); g.fill();
   if (lit || darkness > 0.35) {
-    const a = time * 0.5;
-    g.save(); g.translate(x, y - 223); g.rotate(a);
-    const beam = g.createLinearGradient(0, 0, 620, 0);
-    beam.addColorStop(0, `rgba(255,230,160,${lit ? 0.34 : 0.13})`);
-    beam.addColorStop(1, 'rgba(255,230,160,0)');
-    g.fillStyle = beam;
-    g.beginPath(); g.moveTo(0, -8); g.lineTo(620, -86); g.lineTo(620, 86); g.lineTo(0, 8); g.closePath(); g.fill();
-    g.restore();
+    for (const flip of [0, Math.PI]) {
+      g.save(); g.translate(x, y - 223); g.rotate(time * 0.5 + flip);
+      const beam = g.createLinearGradient(0, 0, 760, 0);
+      beam.addColorStop(0, `rgba(255,230,160,${lit ? 0.5 : 0.13})`);
+      beam.addColorStop(1, 'rgba(255,230,160,0)');
+      g.fillStyle = beam;
+      g.beginPath(); g.moveTo(0, -10); g.lineTo(760, -110); g.lineTo(760, 110); g.lineTo(0, 10); g.closePath(); g.fill();
+      g.restore();
+    }
+    if (lit) for (let i = 0; i < 26; i++) {
+      const a = i * 2.399 + time * 0.4, r = 60 + (i * 53) % 300;
+      g.fillStyle = `rgba(255,233,168,${0.35 + 0.5 * Math.abs(Math.sin(time * 2.4 + i))})`;
+      g.beginPath(); g.arc(x + Math.cos(a) * r, y - 200 + Math.sin(a) * r * 0.55, 3.2, 0, 7); g.fill();
+    }
   }
 }
 
@@ -360,10 +366,24 @@ function drawMarket(g, time) {
     g.fillStyle = cols[i % 5];
     g.beginPath(); g.moveTo(bx - 7, by); g.lineTo(bx + 7, by); g.lineTo(bx, by + 15); g.closePath(); g.fill();
   }
+  // paper lanterns on a second string: the vale's namesake glow
+  g.strokeStyle = 'rgba(90,60,30,0.7)'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(790, 1560); g.quadraticCurveTo(920, 1620, 1050, 1560); g.stroke();
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8, bx = 790 + t * 260, by = 1560 + Math.sin(t * Math.PI) * 42;
+    const glow = g.createRadialGradient(bx, by + 14, 2, bx, by + 14, 34);
+    glow.addColorStop(0, 'rgba(255,205,110,0.75)'); glow.addColorStop(1, 'rgba(255,205,110,0)');
+    g.fillStyle = glow; g.beginPath(); g.arc(bx, by + 14, 34, 0, 7); g.fill();
+    g.fillStyle = i % 2 ? '#e2543e' : '#f2a541';
+    g.beginPath(); g.ellipse(bx, by + 14, 9, 12, 0, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(122,58,20,0.8)'; g.lineWidth = 1.4;
+    g.beginPath(); g.ellipse(bx, by + 14, 9, 12, 0, 0, 7); g.stroke();
+    g.fillStyle = '#5a3a1a'; g.fillRect(bx - 4, by, 8, 4);
+  }
 }
 
 export function drawCart(g, cart, time, moving) {
-  g.save(); g.translate(cart.x, cart.y); g.rotate(cart.angle);
+  g.save(); g.translate(cart.x, cart.y); g.rotate(cart.angle); g.scale(1.38, 1.38);
   shadow(g, 0, 12, 44);
   g.fillStyle = '#2e6f6a'; g.fillRect(-38, -23, 76, 46);
   g.fillStyle = '#e8a13a'; g.fillRect(-34, -19, 68, 38);
@@ -391,7 +411,7 @@ export function drawCart(g, cart, time, moving) {
 }
 
 export function drawBoat(g, boat, time, moving) {
-  g.save(); g.translate(boat.x, boat.y + Math.sin(time * 1.6) * 2.5); g.rotate(boat.angle);
+  g.save(); g.translate(boat.x, boat.y + Math.sin(time * 1.6) * 2.5); g.rotate(boat.angle); g.scale(1.3, 1.3);
   g.fillStyle = 'rgba(255,255,255,0.35)';
   g.beginPath(); g.ellipse(-8, 8, 52, 15, 0, 0, 7); g.fill();
   g.fillStyle = '#7a4a26';
@@ -548,22 +568,24 @@ export function drawWorld(g, terrain, state, view) {
     y: state.cart.y + 14,
     draw: () => {
       drawCart(g, state.cart, time, state.riding === 'cart');
-      if (state.riding === 'cart') drawPerson(g, state.cart.x + 16, state.cart.y + 6, '#b3541e', '#f2c14e', state.player.dir, 0, 1.05, true);
+      if (state.riding === 'cart') drawPerson(g, state.cart.x + 16, state.cart.y + 6, '#b3541e', '#f2c14e', state.player.dir, 0, 1.3, true);
     },
   });
   sprites.push({
     y: state.boat.y + 14,
     draw: () => {
       drawBoat(g, state.boat, time, state.riding === 'boat');
-      if (state.riding === 'boat') drawPerson(g, state.boat.x - 14, state.boat.y + 8, '#b3541e', '#f2c14e', state.player.dir, 0, 1.05, true);
+      if (state.riding === 'boat') drawPerson(g, state.boat.x - 14, state.boat.y + 8, '#b3541e', '#f2c14e', state.player.dir, 0, 1.3, true);
     },
   });
   const p = state.player;
   if (!state.riding) sprites.push({
     y: p.y,
     draw: () => {
+      g.strokeStyle = 'rgba(255,207,110,0.95)'; g.lineWidth = 3.5;
+      g.beginPath(); g.ellipse(p.x, p.y + 4, 27, 11, 0, 0, 7); g.stroke();
       if (p.invuln > 0 && Math.floor(time * 14) % 2) g.globalAlpha = 0.45;
-      drawPerson(g, p.x, p.y, '#b3541e', '#f2c14e', p.dir, p.walk, 1.32, true);
+      drawPerson(g, p.x, p.y, '#b3541e', '#f2c14e', p.dir, p.walk, 1.45, true);
       g.globalAlpha = 1;
       if (p.swing > 0) {
         g.strokeStyle = 'rgba(255,240,200,0.9)'; g.lineWidth = 5; g.lineCap = 'round';

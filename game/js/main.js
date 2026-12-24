@@ -186,18 +186,31 @@ function nearestNpc() {
 function talkTo(npc) {
   const q = state.quest;
   const lines = DIALOGUE[npc.role](q);
-  q.dialogue = { lines, index: 0, npc };
+  const offer = (npc.role === 'smith' && q.herbQuest === 'none')
+    ? { kind: 'herbs', label: 'Gather 6 glow-herbs', reward: 'reward: quench-oil blade, +XP' }
+    : (npc.role === 'baker' && q.parcel === 'none')
+      ? { kind: 'parcel', label: 'Deliver the warm parcel', reward: 'reward: 30 coins if still warm' }
+      : null;
+  q.dialogue = { lines, index: 0, npc, offer };
   sfx.talk();
   if (npc.role === 'elder' && q.stage === 'talk-elder') {
     q.stage = 'shards';
     state.routeTimer = 0;
   }
-  if (npc.role === 'smith' && q.herbQuest === 'none') q.herbQuest = 'active';
-  if (npc.role === 'baker' && q.parcel === 'none') {
-    q.parcel = 'carrying';
-    q.parcelTime = 240;
+}
+
+function answerOffer(accept) {
+  const q = state.quest;
+  const offer = q.dialogue && q.dialogue.offer;
+  if (!offer) return;
+  if (accept && offer.kind === 'herbs') { q.herbQuest = 'active'; toast('❀ Errand accepted — glow-herbs sparkle in Firefly Grove'); }
+  if (accept && offer.kind === 'parcel') {
+    q.parcel = 'carrying'; q.parcelTime = 240;
     toast('▣ Parcel accepted — deliver to Keeper Ivo, east shore!');
   }
+  if (!accept) toast('Errand declined — the vale is yours to wander');
+  q.dialogue = null;
+  sfx.quest();
 }
 
 function interact() {
@@ -283,8 +296,10 @@ function update(dt) {
   if (pressed.has('0') || pressed.has('o')) { const m = toggleMute(); toast(m ? '✕ Sound off' : '♪ Sound on', 1.6); }
   if (pressed.has('r')) { const keepShot = shot; state = freshState(); state.started = true; if (keepShot) applyShot(keepShot); toast('✦ A new morning in Lantern Vale'); return; }
   if (state.paused || state.mapOpen) return;
-  if (pressed.has('e')) interact();
-  else if (clicked && q.dialogue) interact();
+  if (q.dialogue && q.dialogue.offer && pressed.has('1')) answerOffer(true);
+  else if (q.dialogue && q.dialogue.offer && pressed.has('2')) answerOffer(false);
+  else if (pressed.has('e')) interact();
+  else if (clicked && q.dialogue && !q.dialogue.offer) interact();
   if (pressed.has('f')) toggleRide();
 
   // movement
@@ -530,16 +545,20 @@ function draw() {
 function applyShot(name) {
   const q = state.quest;
   state.started = true;
+  state.shotMode = true;
   document.getElementById('boot').style.display = 'none';
   if (name === 'cover') {
-    // Dusk on the windmill road: lantern-bearer large in frame, the
-    // landmark and its shard ahead, dotted route and minimap agreeing.
+    // Dusk leaving Emberwick: wind-cart on the east road, market village
+    // and its fork behind, route and minimap agreeing, side errands aboard.
     q.stage = 'shards'; q.shards = 2;
     state.shards[3].taken = true; state.shards[4].taken = true;
+    q.herbQuest = 'active'; q.herbs = 4; q.parcel = 'carrying'; q.parcelTime = 96;
     state.coinsHeld = 17; state.level = 2;
-    state.player.x = 662; state.player.y = 905; state.player.dir = -1; state.player.angle = -2.2; state.player.walk = 2.2;
-    state.camera.x = 600; state.camera.y = 765; state.camera.zoom = 0.96;
-    state.dayT = 0.66;
+    state.riding = 'cart';
+    state.cart.x = 1215; state.cart.y = 1642; state.cart.angle = 0.06;
+    state.player.x = 1215; state.player.y = 1642; state.player.dir = 1; state.player.angle = 0.06;
+    state.camera.x = 1045; state.camera.y = 1510; state.camera.zoom = 0.9;
+    state.dayT = 0.62;
     q.discovered = new Set(['village', 'windmill', 'ruins', 'grove']);
   } else if (name === 'map') {
     q.stage = 'shards'; q.shards = 3;
@@ -548,7 +567,7 @@ function applyShot(name) {
     state.camera.x = 1420; state.camera.y = 760;
     state.mapOpen = true;
     q.discovered = new Set(LANDMARKS.map((l) => l.id));
-  } else if (name === 'cart') {
+  } else if (name === 'boat') {
     // Sailboat crossing: river, bridge, dock road and falls in one frame.
     q.stage = 'shards'; q.shards = 3;
     state.shards[0].taken = true; state.shards[4].taken = true; state.shards[1].taken = true;
@@ -564,7 +583,7 @@ function applyShot(name) {
     state.shards.forEach((s) => { s.taken = true; });
     state.coinsHeld = 64; state.level = 4;
     state.player.x = 3062; state.player.y = 618; state.player.dir = 1; state.player.walk = 1.4;
-    state.camera.x = 3105; state.camera.y = 520; state.camera.zoom = 1.0;
+    state.camera.x = 3085; state.camera.y = 575; state.camera.zoom = 0.86;
     state.dayT = 0.84;
     q.discovered = new Set(LANDMARKS.map((l) => l.id));
   }
