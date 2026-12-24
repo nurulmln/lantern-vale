@@ -1,4 +1,4 @@
-# Lantern Vale — relight the Great Beacon: 5 shards across 8 landmarks, by foot, wind-cart and sailboat, on a dotted-route map that matches the ground
+# Lantern Vale — ride the living wind: 5 shards across 8 landmarks by foot, wind-cart and sailboat, where tailwinds double your speed and headwinds force a new route
 
 [![make.fun](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/nurulmln/lantern-vale/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
@@ -16,6 +16,11 @@ shore before night deepens.
 
 - **A map that matches the ground** — minimap always on, full map on **M**
   with landmarks, shard markers and a dotted route along the real roads.
+- **Ride the living wind** — one vale-wide wind turns every 28 seconds on a
+  forecast shown in the HUD compass and as arrows on the map. Run with it
+  and your wind-cart or sailboat doubles speed; fight it and you crawl at
+  half pace, so the best route — road, river or lake — changes while you
+  play. Ribbons streaming over the ground show the heading at a glance.
 - **Cross it your way** — on foot with sprint and stamina, by wind-cart
   (fast on roads, slow cross-country), or by sailboat down the river and
   across the lake.
