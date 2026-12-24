@@ -1,4 +1,4 @@
-# Lantern Vale
+# Lantern Vale — relight the Great Beacon: 5 shards across 8 landmarks, by foot, wind-cart and sailboat, on a dotted-route map that matches the ground
 
 [![make.fun](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/nurulmln/lantern-vale/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
