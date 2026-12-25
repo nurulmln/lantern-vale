@@ -3,6 +3,7 @@
 import { WORLD_W, WORLD_H, LANDMARKS, ROADS, RIVER, LAKE } from './world.js';
 import { objectiveFor } from './quests.js';
 import { windName, nextWindName, windLabel } from './wind.js';
+import { RACE_RINGS, racePosition, raceClock } from './race.js';
 
 function panel(g, x, y, w, h, alpha = 0.72) {
   g.fillStyle = `rgba(19,32,58,${alpha})`;
@@ -85,6 +86,27 @@ export function drawMapCanvas(g, terrain, x, y, w, h, state, full) {
       g.closePath(); g.fill();
     }
   }
+  // lantern race rings + rival
+  if (state.race) {
+    RACE_RINGS.forEach((ring, i) => {
+      const px = x + ring.x * sx, py = y + ring.y * sy;
+      const active = state.race.state === 'racing' && state.race.ring === i;
+      const done = state.race.ring > i || state.race.state === 'won';
+      g.strokeStyle = done ? '#7ab648' : active ? '#ffb63e' : 'rgba(255,247,224,0.75)';
+      g.lineWidth = full ? 5 : 3.4;
+      g.beginPath(); g.arc(px, py, full ? 17 : 11, 0, 7); g.stroke();
+      g.fillStyle = '#fff7e0'; g.font = `bold ${full ? 16 : 11}px Georgia, serif`; g.textAlign = 'center';
+      g.fillText(done ? '✓' : String(i + 1), px, py + (full ? 5.5 : 4));
+    });
+    const rx = x + state.race.rival.x * sx, ry = y + state.race.rival.y * sy;
+    g.fillStyle = '#9b5de5';
+    g.beginPath(); g.arc(rx, ry, full ? 10 : 7, 0, 7); g.fill();
+    g.strokeStyle = '#fff7e0'; g.lineWidth = 2; g.stroke();
+    if (full) {
+      g.fillStyle = '#ffe9ff'; g.font = 'bold 14px Georgia, serif';
+      g.fillText('Wren', rx, ry - 16);
+    }
+  }
   // objective marker
   const obj = state.objectivePoint;
   if (obj) {
@@ -119,6 +141,7 @@ export function drawHud(g, W, H, state, terrain) {
   const sideQuests = [];
   if (q.herbQuest === 'active') sideQuests.push(`❀ herbs ${q.herbs}/6`);
   if (q.parcel === 'carrying') sideQuests.push(`▣ parcel ${Math.max(0, Math.ceil(q.parcelTime))}s`);
+  if (!state.shotMode) {
   g.font = '600 17px Georgia, serif';
   const objLines = Math.max(1, Math.ceil(g.measureText(obj.text).width / 322));
   panel(g, 16, 16, 368, 74 + objLines * 22 + (sideQuests.length ? 24 : 0));
@@ -133,16 +156,36 @@ export function drawHud(g, W, H, state, terrain) {
     g.font = '600 15px Georgia, serif'; g.fillStyle = '#b8ffd0';
     g.fillText(`side: ${sideQuests.join('  ·  ')}`, 32, objBottom + 50);
   }
+  }
   // vitals (bottom-left), hidden in posed screenshot scenes
   if (!state.shotMode) bar(g, 16, H - 58, 230, state.player.hp / state.player.maxHp, '#e2543e', `♥ ${Math.ceil(state.player.hp)}/${state.player.maxHp}`);
   if (!state.shotMode) bar(g, 16, H - 36, 230, state.player.stamina / 100, '#7ab648', state.riding ? `riding the ${state.riding} — F to hop off` : 'stamina (Shift sprint)');
   // clock + place (top-centre)
   const place = state.placeName || 'Lantern Vale';
+  if (!state.shotMode) {
   g.textAlign = 'center';
   panel(g, W / 2 - 150, 14, 300, 42, 0.5);
   g.fillStyle = '#fff7e0'; g.font = 'bold 19px Georgia, serif';
   const clock = state.clockLabel;
   g.fillText(`${place}   ·   ${clock}`, W / 2, 41);
+  }
+  // lantern race panel (top-centre, under the place name)
+  if (state.race && state.race.state === 'racing') {
+    const pos = racePosition(state.race, state.player);
+    panel(g, W / 2 - 235, state.shotMode ? 16 : 64, 470, 48, 0.88);
+    g.textAlign = 'center';
+    g.fillStyle = pos === 1 ? '#b8ffd0' : '#ffb3a0';
+    g.font = 'bold 24px Georgia, serif';
+    g.fillText(`🏮 LANTERN RACE   ${pos === 1 ? '1st' : '2nd'}   ring ${Math.min(3, state.race.ring + 1)}/3   ${raceClock(state.race.time)}`, W / 2, state.shotMode ? 49 : 97);
+  } else if (state.race && (state.race.state === 'won' || state.race.state === 'lost')) {
+    panel(g, W / 2 - 235, state.shotMode ? 16 : 64, 470, 48, 0.88);
+    g.textAlign = 'center';
+    g.fillStyle = state.race.state === 'won' ? '#b8ffd0' : '#ffb3a0';
+    g.font = 'bold 23px Georgia, serif';
+    g.fillText(state.race.state === 'won'
+      ? `🏆 You beat Wren in ${raceClock(state.race.time)}!`
+      : '🏮 Wren took the race — rematch at the arch', W / 2, 97);
+  }
   // minimap (top-right)
   drawMapCanvas(g, terrain, W - 264, 16, 248, 179, state, false);
   g.fillStyle = '#fff7e0'; g.font = 'bold 14px Georgia, serif'; g.textAlign = 'right';

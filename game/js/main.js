@@ -11,6 +11,7 @@ import { installInput, moveAxis, consumePresses, keys, mouse } from './input.js'
 import { createQuestState, DIALOGUE, objectiveFor } from './quests.js';
 import { initAudio, sfx, updateTheme, toggleMute } from './audio.js';
 import { createWind, updateWind, windMultiplier, windName, nextWindName } from './wind.js';
+import { createRace, startRace, updateRace, RACE_START, RACE_RINGS, raceClock } from './race.js';
 
 const canvas = document.getElementById('game');
 const g = canvas.getContext('2d');
@@ -61,6 +62,7 @@ function freshState() {
     darkness: 0,
     routeTimer: 0,
     wind: createWind(),
+    race: createRace(),
   };
 }
 
@@ -133,6 +135,10 @@ function findRoute(fromX, fromY, toX, toY) {
 }
 
 function currentObjectivePoint() {
+  if (state.race && state.race.state === 'racing') {
+    const ring = RACE_RINGS[state.race.ring];
+    if (ring) return { x: ring.x, y: ring.y };
+  }
   const q = state.quest;
   const obj = objectiveFor(q);
   if (obj.x !== null) return { x: obj.x, y: obj.y };
@@ -221,6 +227,15 @@ function interact() {
     q.dialogue.index++;
     sfx.talk();
     if (q.dialogue.index >= q.dialogue.lines.length) q.dialogue = null;
+    return;
+  }
+  if (state.race.state !== 'racing' &&
+      Math.hypot(state.player.x - RACE_START.x, state.player.y - RACE_START.y) < 118) {
+    startRace(state.race);
+    state.routeTimer = 0;
+    sfx.quest();
+    burst(RACE_START.x, RACE_START.y - 150, '#ffcf6e', 36, 240);
+    toast('🏮 LANTERN RACE! Beat Wren through 3 rings — grove, falls bridge, dock. Ride the wind, cut the corners!', 5);
     return;
   }
   if (state.nearNpc) { talkTo(state.nearNpc); return; }
@@ -483,12 +498,38 @@ function update(dt) {
 
   // prompt line
   if (shot || q.dialogue) state.prompt = '';
+  else if (state.race.state !== 'racing' && Math.hypot(p.x - RACE_START.x, p.y - RACE_START.y) < 118) {
+    state.prompt = state.riding === 'cart'
+      ? 'E — start the Lantern Race vs Wren! (3 rings)'
+      : 'E — start the Lantern Race vs Wren! (grab your cart first)';
+  }
   else if (state.nearNpc) state.prompt = `E — talk to ${state.nearNpc.name}`;
   else if (q.stage === 'beacon' && Math.hypot(p.x - LANDMARKS[5].x, p.y - LANDMARKS[5].y) < 120) state.prompt = 'E — set the five shards and light the Beacon!';
   else if (state.riding) state.prompt = `F — hop off the ${state.riding}`;
   else if (Math.hypot(p.x - state.cart.x, p.y - state.cart.y) < 96) state.prompt = 'F — ride the wind-cart (fast on roads)';
   else if (Math.hypot(p.x - state.boat.x, p.y - state.boat.y) < 110) state.prompt = 'F — sail the boat (river & lake)';
   else state.prompt = '';
+
+  // lantern race: rival, rings, rewards
+  const raceEvent = shot ? null : updateRace(state.race, dt, p, state.wind);
+  if (raceEvent === 'ring') {
+    const ring = RACE_RINGS[state.race.ring - 1];
+    burst(ring.x, ring.y - 110, '#ffcf6e', 40, 260);
+    sfx.shard();
+    toast(`🏮 Ring ${state.race.ring}/3! Next: ${RACE_RINGS[state.race.ring].name}`, 3.4);
+    state.routeTimer = 0;
+  } else if (raceEvent === 'won') {
+    state.coinsHeld += 40;
+    burst(p.x, p.y - 60, '#ffe27a', 60, 300);
+    sfx.beacon();
+    toast(`🏆 You beat Wren in ${raceClock(state.race.time)}! +40 coins`, 5);
+    gainXp(50);
+  } else if (raceEvent === 'lost') {
+    state.coinsHeld += 10;
+    sfx.hurt();
+    toast('🏮 Wren reached the dock first. +10 coins — rematch at the arch!', 5);
+    gainXp(15);
+  }
 
   // route refresh
   state.routeTimer -= dt;
@@ -573,41 +614,50 @@ function applyShot(name) {
   state.shotMode = true;
   document.getElementById('boot').style.display = 'none';
   if (name === 'cover') {
-    // Panorama at the river crossing: wind-cart on the bridge road,
-    // Veilwater Falls above, sailboat dock below, fork to the Beacon.
+    // Photo finish at Minnow Dock: your cart and Wren's side by side on
+    // the south road, tailwind streaming, the finish ring and sailboat ahead.
     q.stage = 'shards'; q.shards = 3;
     state.shards[0].taken = true; state.shards[4].taken = true; state.shards[1].taken = true;
     q.herbQuest = 'active'; q.herbs = 4; q.parcel = 'carrying'; q.parcelTime = 96;
     state.coinsHeld = 24; state.level = 3;
+    state.race.state = 'racing'; state.race.ring = 2; state.race.time = 41;
+    state.race.rival = { x: 2052, y: 1704, angle: -0.08, wp: 10, ring: 2 };
     state.riding = 'cart';
-    state.cart.x = 2348; state.cart.y = 1338; state.cart.angle = -0.5;
-    state.player.x = 2348; state.player.y = 1338; state.player.dir = 1; state.player.angle = -0.5;
-    state.camera.x = 2388; state.camera.y = 1296; state.camera.zoom = 0.9;
-    state.dayT = 0.58;
-    state.wind.angle = -0.62; state.wind.strength = 1; state.wind.turn = 7; state.wind.shiftIn = 19;
-    toast('≋ Tailwind NE — the living wind doubles your cart!', 999);
+    state.cart.x = 2132; state.cart.y = 1646; state.cart.angle = 0.02;
+    state.player.x = 2132; state.player.y = 1646; state.player.dir = 1; state.player.angle = 0.02;
+    state.camera.x = 2224; state.camera.y = 1606; state.camera.zoom = 0.92;
+    state.dayT = 0.56;
+    state.wind.angle = 0.02; state.wind.strength = 1; state.wind.turn = 0; state.wind.shiftIn = 17;
+    toast('🏮 Photo finish! Tailwind ×2.0 — beat Wren to the dock ring!', 999);
     q.discovered = new Set(['village', 'windmill', 'grove', 'observatory', 'falls', 'dock']);
   } else if (name === 'map') {
     q.stage = 'shards'; q.shards = 3;
     state.shards[0].taken = true; state.shards[4].taken = true; state.shards[1].taken = true;
-    state.player.x = 1420; state.player.y = 760;
-    state.camera.x = 1420; state.camera.y = 760;
+    state.race.state = 'racing'; state.race.ring = 1; state.race.time = 37;
+    state.race.rival = { x: 2196, y: 1318, angle: 0.1, wp: 8, ring: 1 };
+    state.riding = 'cart';
+    state.cart.x = 2262; state.cart.y = 1218; state.cart.angle = 0.42;
+    state.player.x = 2262; state.player.y = 1218; state.player.angle = 0.42;
+    state.camera.x = 2262; state.camera.y = 1218;
     state.mapOpen = true;
-    state.wind.angle = -0.62; state.wind.strength = 1; state.wind.turn = 7; state.wind.shiftIn = 19;
+    state.wind.angle = 0.42; state.wind.strength = 1; state.wind.turn = 1; state.wind.shiftIn = 17;
     q.discovered = new Set(LANDMARKS.map((l) => l.id));
-  } else if (name === 'boat') {
-    // Sailboat crossing: river, bridge, dock road and falls in one frame.
-    q.stage = 'shards'; q.shards = 3;
-    state.shards[0].taken = true; state.shards[4].taken = true; state.shards[1].taken = true;
+  } else if (name === 'shortcut') {
+    // The route choice: you cut cross-country through the firefly forest
+    // toward the grove ring while Wren holds the fast road behind you.
+    q.stage = 'shards'; q.shards = 2;
+    state.shards[0].taken = true; state.shards[1].taken = true;
     state.coinsHeld = 31; state.level = 3;
-    state.riding = 'boat';
-    state.player.x = 2408; state.player.y = 1175; state.player.angle = -1.35; state.player.dir = 1;
-    state.boat.x = 2408; state.boat.y = 1175; state.boat.angle = -1.35;
-    state.camera.x = 2426; state.camera.y = 1052; state.camera.zoom = 1.04;
-    state.dayT = 0.46;
-    state.wind.angle = 1.5; state.wind.strength = 1; state.wind.turn = 2; state.wind.shiftIn = 9;
-    toast('≋ Headwind S — sail slow, or dock and take the coast road?', 999);
-    q.discovered = new Set(['village', 'windmill', 'grove', 'observatory', 'falls', 'dock']);
+    state.race.state = 'racing'; state.race.ring = 0; state.race.time = 14;
+    state.race.rival = { x: 928, y: 1246, angle: -1.05, wp: 1, ring: 0 };
+    state.riding = 'cart';
+    state.cart.x = 1012; state.cart.y = 1082; state.cart.angle = -0.72;
+    state.player.x = 1012; state.player.y = 1082; state.player.angle = -0.72; state.player.dir = 1;
+    state.camera.x = 1086; state.camera.y = 1042; state.camera.zoom = 1.0;
+    state.dayT = 0.62;
+    state.wind.angle = -0.72; state.wind.strength = 1; state.wind.turn = 7; state.wind.shiftIn = 21;
+    toast('🏮 Shortcut through the grove — or Wren\'s fast road?', 999);
+    q.discovered = new Set(['village', 'windmill', 'grove', 'observatory']);
   } else if (name === 'beacon') {
     q.stage = 'lit'; q.shards = 5;
     state.shards.forEach((s) => { s.taken = true; });

@@ -29,6 +29,7 @@ export const DIALOGUE = {
       '"Windmill, observatory, falls, ruins and firefly grove — one shard in each. And mind the living wind, child: it turns every half-minute."',
       '"Run with it and your cart and sailboat fly at double speed; fight it and you crawl. Watch the ribbons and the compass — choose your route by the wind."',
       '"Bring all five to Keeper Ivo at the Beacon. Press M for your map; the dotted line is your route."',
+      '"And if your cart feels quick, race Wren through the three lantern rings — the arch in the market starts it. Shortcuts beat roads when the wind is yours."',
     ];
     if (q.stage === 'shards') return [`Elder Maren: "You carry ${q.shards} of 5 shards. The map (M) marks the rest."`];
     if (q.stage === 'beacon') return ['Elder Maren: "All five! East, along the coast road, to the Beacon. Hurry before dark."'];

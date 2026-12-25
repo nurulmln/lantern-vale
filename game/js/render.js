@@ -6,6 +6,7 @@ import {
   WORLD_W, WORLD_H, RIVER, ROADS, LAKE, BRIDGE, TREES, PINES, ROCKS, FLOWERS,
   REEDS, HOUSES, LANDMARKS, biomeAt, mulberry,
 } from './world.js';
+import { RACE_START, RACE_RINGS } from './race.js';
 
 const BIOME_COLORS = {
   grass: '#4f9a52', forest: '#2e6b46', meadow: '#7fb84f', ridge: '#5d8a5e',
@@ -605,20 +606,24 @@ function drawMarket(g, time) {
   }
 }
 
-export function drawCart(g, cart, time, moving) {
+export function drawCart(g, cart, time, moving, colors = {}) {
+  const body = colors.body || '#1f7a72';
+  const trim = colors.trim || '#e8a13a';
+  const canopy = colors.canopy || '#c94f38';
+  const sail = colors.sail || '#14635e';
   g.save(); g.translate(cart.x, cart.y); g.rotate(cart.angle); g.scale(1.62, 1.62);
   shadow(g, 0, 12, 44);
   g.fillStyle = '#17352e'; g.fillRect(-40, -25, 80, 50);
-  g.fillStyle = '#1f7a72'; g.fillRect(-37, -22, 74, 44);
-  g.fillStyle = '#e8a13a'; g.fillRect(-33, -18, 66, 36);
-  g.fillStyle = '#c94f38';
+  g.fillStyle = body; g.fillRect(-37, -22, 74, 44);
+  g.fillStyle = trim; g.fillRect(-33, -18, 66, 36);
+  g.fillStyle = canopy;
   g.beginPath(); g.moveTo(-30, -18); g.quadraticCurveTo(0, -46, 30, -18); g.closePath(); g.fill();
   g.fillStyle = 'rgba(255,255,255,0.22)';
   g.beginPath(); g.moveTo(0, -42); g.quadraticCurveTo(16, -32, 30, -18); g.lineTo(0, -18); g.closePath(); g.fill();
   // little sail that catches the vale wind
   g.strokeStyle = '#5a3a1a'; g.lineWidth = 4;
   g.beginPath(); g.moveTo(-6, -16); g.lineTo(-6, -74); g.stroke();
-  g.fillStyle = '#14635e';
+  g.fillStyle = sail;
   g.strokeStyle = 'rgba(23,53,46,0.8)'; g.lineWidth = 2;
   const billow = 14 + Math.sin(time * 3) * 3 + (moving ? 8 : 0);
   g.beginPath(); g.moveTo(-6, -74); g.quadraticCurveTo(-6 + billow + 22, -52, -6, -30); g.closePath(); g.fill(); g.stroke();
@@ -737,6 +742,90 @@ export function drawWindRibbons(g, state, view) {
     g.closePath(); g.fill();
   }
   g.restore();
+}
+
+// The Lantern Race made visible: a start arch in the market, three giant
+// glowing rings across the vale, and Wren's rival cart. The active ring
+// throws a light column so the next goal reads from anywhere nearby.
+export function drawRaceArch(g, time) {
+  const { x, y } = RACE_START;
+  shadow(g, x, y + 6, 120);
+  for (const dx of [-104, 104]) {
+    g.fillStyle = '#5a3a1a'; g.fillRect(x + dx - 7, y - 150, 14, 156);
+    g.fillStyle = '#7a4a26'; g.fillRect(x + dx - 7, y - 150, 5, 156);
+    const glow = g.createRadialGradient(x + dx, y - 162, 2, x + dx, y - 162, 44);
+    glow.addColorStop(0, 'rgba(255,205,110,0.9)'); glow.addColorStop(1, 'rgba(255,205,110,0)');
+    g.fillStyle = glow; g.beginPath(); g.arc(x + dx, y - 162, 44, 0, 7); g.fill();
+    g.fillStyle = '#e2543e';
+    g.beginPath(); g.ellipse(x + dx, y - 162, 13, 17, 0, 0, 7); g.fill();
+    g.fillStyle = '#ffe9a8';
+    g.beginPath(); g.ellipse(x + dx, y - 162, 5.5, 8.5, 0, 0, 7); g.fill();
+  }
+  g.strokeStyle = '#5a3a1a'; g.lineWidth = 7; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x - 104, y - 146); g.quadraticCurveTo(x, y - 196, x + 104, y - 146); g.stroke();
+  const cols = ['#e2543e', '#f2c14e', '#2e9e8a', '#476b9e', '#9b5de5'];
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8, bx = x - 96 + t * 192, by = y - 148 - Math.sin(t * Math.PI) * 34;
+    g.fillStyle = cols[i % 5];
+    g.beginPath(); g.moveTo(bx - 9, by); g.lineTo(bx + 9, by); g.lineTo(bx, by + 20); g.closePath(); g.fill();
+  }
+  g.font = 'bold 25px Georgia, serif'; g.textAlign = 'center';
+  const label = '🏮 LANTERN RACE';
+  const w = g.measureText(label).width + 30;
+  g.fillStyle = 'rgba(19,32,58,0.88)';
+  g.beginPath(); g.roundRect(x - w / 2, y - 238, w, 40, 12); g.fill();
+  g.strokeStyle = 'rgba(255,190,90,0.95)'; g.lineWidth = 2.6;
+  g.beginPath(); g.roundRect(x - w / 2, y - 238, w, 40, 12); g.stroke();
+  g.fillStyle = '#ffdf9e';
+  g.fillText(label, x, y - 210 + Math.sin(time * 2) * 1.5);
+}
+
+export function drawRaceRing(g, ring, index, active, done, time) {
+  const bob = Math.sin(time * 1.8 + index * 2.1) * 7;
+  const cy = ring.y - 118 + bob;
+  // ground target
+  g.strokeStyle = done ? 'rgba(122,182,72,0.9)' : active ? 'rgba(255,207,110,0.95)' : 'rgba(255,247,224,0.5)';
+  g.lineWidth = active ? 6 : 4;
+  g.beginPath(); g.ellipse(ring.x, ring.y + 6, 86, 30, 0, 0, 7); g.stroke();
+  g.beginPath(); g.ellipse(ring.x, ring.y + 6, 52, 18, 0, 0, 7); g.stroke();
+  if (active) {
+    const beam = g.createLinearGradient(0, cy - 190, 0, ring.y);
+    beam.addColorStop(0, 'rgba(255,214,120,0)');
+    beam.addColorStop(1, 'rgba(255,214,120,0.34)');
+    g.fillStyle = beam;
+    g.beginPath();
+    g.moveTo(ring.x - 30, cy - 190); g.lineTo(ring.x + 30, cy - 190);
+    g.lineTo(ring.x + 78, ring.y + 8); g.lineTo(ring.x - 78, ring.y + 8);
+    g.closePath(); g.fill();
+  }
+  // posts + the great ring itself
+  for (const dx of [-72, 72]) {
+    g.fillStyle = '#5a3a1a'; g.fillRect(ring.x + dx - 5, cy + 40, 10, ring.y - cy - 34);
+  }
+  const glow = g.createRadialGradient(ring.x, cy, 30, ring.x, cy, 130);
+  glow.addColorStop(0, active ? 'rgba(255,205,110,0.5)' : 'rgba(255,205,110,0.18)');
+  glow.addColorStop(1, 'rgba(255,205,110,0)');
+  g.fillStyle = glow; g.beginPath(); g.arc(ring.x, cy, 130, 0, 7); g.fill();
+  g.lineWidth = active ? 17 : 13;
+  g.strokeStyle = done ? '#7ab648' : active ? '#ffb63e' : 'rgba(242,225,190,0.85)';
+  g.beginPath(); g.arc(ring.x, cy, 74, 0, 7); g.stroke();
+  g.lineWidth = 5;
+  g.strokeStyle = done ? '#d8ffc0' : '#fff3c4';
+  g.beginPath(); g.arc(ring.x, cy, 74, -2.4, -0.7); g.stroke();
+  // lanterns studding the ring
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2 + time * (active ? 0.5 : 0.12);
+    const lx = ring.x + Math.cos(a) * 74, ly = cy + Math.sin(a) * 74;
+    g.fillStyle = i % 2 ? '#e2543e' : '#f2a541';
+    g.beginPath(); g.ellipse(lx, ly, 8, 10.5, 0, 0, 7); g.fill();
+    g.fillStyle = '#ffe9a8';
+    g.beginPath(); g.ellipse(lx, ly, 3.4, 5.4, 0, 0, 7); g.fill();
+  }
+  g.font = 'bold 34px Georgia, serif'; g.textAlign = 'center';
+  g.fillStyle = done ? '#d8ffc0' : '#fff7e0';
+  g.shadowColor = 'rgba(10,22,20,0.85)'; g.shadowBlur = 6;
+  g.fillText(done ? '✓' : String(index + 1), ring.x, cy + 12);
+  g.shadowBlur = 0;
 }
 
 export function drawWorld(g, terrain, state, view) {
@@ -896,6 +985,81 @@ export function drawWorld(g, terrain, state, view) {
       }
     },
   });
+  if (state.race) {
+    if (inView(RACE_START.x, RACE_START.y, 340)) {
+      sprites.push({ y: RACE_START.y + 8, draw: () => drawRaceArch(g, time) });
+    }
+    RACE_RINGS.forEach((ring, i) => {
+      if (!inView(ring.x, ring.y, 360)) return;
+      const active = state.race.state === 'racing' && state.race.ring === i;
+      const done = state.race.ring > i || state.race.state === 'won';
+      sprites.push({ y: ring.y + 10, draw: () => drawRaceRing(g, ring, i, active, done, time) });
+    });
+    const rival = state.race.rival;
+    if (inView(rival.x, rival.y, 260)) {
+      sprites.push({
+        y: rival.y + 14,
+        draw: () => {
+          if (state.race.state === 'racing') {
+            g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineCap = 'round';
+            for (let i = -1; i <= 1; i++) {
+              const ox = -Math.sin(rival.angle) * i * 26, oy = Math.cos(rival.angle) * i * 26;
+              g.lineWidth = 4.5 - Math.abs(i);
+              g.beginPath();
+              g.moveTo(rival.x + ox - Math.cos(rival.angle) * 62, rival.y + oy - Math.sin(rival.angle) * 62);
+              g.lineTo(rival.x + ox - Math.cos(rival.angle) * 132, rival.y + oy - Math.sin(rival.angle) * 132);
+              g.stroke();
+            }
+          }
+          drawCart(g, rival, time, state.race.state === 'racing',
+            { body: '#7d4a8f', trim: '#f2c14e', canopy: '#476b9e', sail: '#9b5de5' });
+          drawPerson(g, rival.x + 16, rival.y + 6, '#2e6f6a', '#f2c14e', Math.cos(rival.angle) >= 0 ? 1 : -1, 0, 1.5, true);
+          g.font = 'bold 16px Georgia, serif'; g.textAlign = 'center';
+          g.fillStyle = 'rgba(60,30,90,0.72)';
+          const label = 'Wren — rival';
+          const w = g.measureText(label).width + 16;
+          g.beginPath(); g.roundRect(rival.x - w / 2, rival.y - 138, w, 24, 10); g.fill();
+          g.fillStyle = '#ffe9ff'; g.fillText(label, rival.x, rival.y - 121);
+        },
+      });
+    }
+    if (state.race.state === 'racing' && state.riding === 'cart') {
+      sprites.push({
+        y: state.cart.y + 15,
+        draw: () => {
+          const bob = Math.sin(time * 5) * 5;
+          g.strokeStyle = 'rgba(255,207,110,0.95)'; g.lineWidth = 4;
+          g.beginPath(); g.ellipse(state.cart.x, state.cart.y + 8, 58, 20, 0, 0, 7); g.stroke();
+          g.fillStyle = '#ffcf6e';
+          g.strokeStyle = 'rgba(23,53,46,0.9)'; g.lineWidth = 2.4;
+          g.beginPath();
+          g.moveTo(state.cart.x, state.cart.y - 118 + bob);
+          g.lineTo(state.cart.x - 17, state.cart.y - 146 + bob);
+          g.lineTo(state.cart.x + 17, state.cart.y - 146 + bob);
+          g.closePath(); g.fill(); g.stroke();
+          g.font = 'bold 16px Georgia, serif'; g.textAlign = 'center';
+          g.fillStyle = '#ffdf9e';
+          g.shadowColor = 'rgba(10,22,20,0.9)'; g.shadowBlur = 5;
+          g.fillText('YOU', state.cart.x, state.cart.y - 154 + bob);
+          g.shadowBlur = 0;
+        },
+      });
+      sprites.push({
+        y: state.cart.y + 13,
+        draw: () => {
+          g.strokeStyle = 'rgba(255,233,168,0.85)'; g.lineCap = 'round';
+          for (let i = -1; i <= 1; i++) {
+            const ox = -Math.sin(state.cart.angle) * i * 26, oy = Math.cos(state.cart.angle) * i * 26;
+            g.lineWidth = 5 - Math.abs(i);
+            g.beginPath();
+            g.moveTo(state.cart.x + ox - Math.cos(state.cart.angle) * 62, state.cart.y + oy - Math.sin(state.cart.angle) * 62);
+            g.lineTo(state.cart.x + ox - Math.cos(state.cart.angle) * 148, state.cart.y + oy - Math.sin(state.cart.angle) * 148);
+            g.stroke();
+          }
+        },
+      });
+    }
+  }
   sprites.sort((a, b) => a.y - b.y);
   for (const s of sprites) s.draw();
   drawWindRibbons(g, state, view);
