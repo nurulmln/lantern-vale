@@ -1,4 +1,4 @@
-# Lantern Vale — ride the living wind: 5 shards across 8 landmarks by foot, wind-cart and sailboat, where tailwinds double your speed and headwinds force a new route
+# Lantern Vale — race the living wind: 5 shards and a 3-ring cart race across 8 landmarks, where tailwinds double your speed and shortcuts beat the road
 
 [![make.fun](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/nurulmln/lantern-vale/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
@@ -16,6 +16,11 @@ shore before night deepens.
 
 - **A map that matches the ground** — minimap always on, full map on **M**
   with landmarks, shard markers and a dotted route along the real roads.
+- **Race the living wind** — the Lantern Race pits your wind-cart against
+  Wren's rival cart through three giant glowing rings: Firefly Grove, the
+  falls bridge and Minnow Dock. The rings sit off the road, so every leg is
+  a choice — Wren's fast road, or a cross-country shortcut gambled on the
+  wind. Start at the festival arch in Emberwick market.
 - **Ride the living wind** — one vale-wide wind turns every 28 seconds on a
   forecast shown in the HUD compass and as arrows on the map. Run with it
   and your wind-cart or sailboat doubles speed; fight it and you crawl at
@@ -52,6 +57,8 @@ node serve.ts        # then open http://localhost:8080
 - `game/js/render.js` — painterly 2.5D rendering, structures, vehicles
 - `game/js/hud.js` — quest panel, minimap, full map, dialogue
 - `game/js/quests.js` — main errand, side tasks, dialogue
+- `game/js/wind.js` — the living wind: forecast, tailwind/headwind routing
+- `game/js/race.js` — the Lantern Race: rival cart, rings, positions
 - `game/js/input.js`, `game/js/audio.js` — controls, procedural sound
 - `game/js/main.js` — loop, movement, combat, route-finding, day cycle
 - `main.ts` — copies `game/` + `screenshots/` to the output directory and
